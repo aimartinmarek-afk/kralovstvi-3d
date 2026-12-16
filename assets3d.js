@@ -199,8 +199,8 @@ export function createTerrain() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSplat; varying vec2 vWUv; uniform sampler2D tDirt; uniform sampler2D tDirtN;')
       .replace('#include <map_fragment>', `
         vec2 gu = vWUv / 3.2; vec2 du = vWUv / 2.6;
-        vec3 g = texture2D(map, gu).rgb * (0.78 + 0.45 * texture2D(map, vWUv / 23.0).r) * vec3(0.78, 1.0, 0.62);
-        vec3 d0 = texture2D(tDirt, du).rgb; vec3 d = vec3(dot(d0, vec3(0.33))) * vec3(.98, .66, .38);
+        vec3 g = texture2D(map, gu).rgb * (0.82 + 0.45 * texture2D(map, vWUv / 23.0).r) * vec3(0.62, 1.0, 0.38);
+        vec3 d0 = texture2D(tDirt, du).rgb; vec3 d = vec3(dot(d0, vec3(0.33))) * vec3(.80, .54, .30);
         vec3 r0 = texture2D(tDirt, du * 0.6).rgb; vec3 r = vec3(dot(r0, vec3(0.33))) * vec3(1.0, 0.95, 0.88);
         diffuseColor.rgb *= g * vSplat.x + d * vSplat.y + r * vSplat.z;`)
       .replace('#include <normal_fragment_maps>', `

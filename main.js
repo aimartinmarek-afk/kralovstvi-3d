@@ -37,9 +37,9 @@ class Game3D extends Core {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1 : 1.5));
     this.renderer.setSize(innerWidth, innerHeight);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .88;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = .96;
     this.renderer.shadowMap.enabled = !LOW; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.localClippingEnabled = true;
-    this.renderer.domElement.style.filter = 'saturate(1.0) contrast(1.08) sepia(.14)'; el.appendChild(this.renderer.domElement); setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+    this.renderer.domElement.style.filter = 'saturate(1.3) contrast(1.14) brightness(1.0)'; el.appendChild(this.renderer.domElement); setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, .5, 4000);
     this.ov = document.createElement('canvas'); this.ov.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3'; document.body.appendChild(this.ov);
     this.cam = { x: 0, z: 0, yaw: 0, dist: 44, pitch: .92 };
@@ -60,11 +60,11 @@ class Game3D extends Core {
     const u = sky.material.uniforms; u.turbidity.value = 6; u.rayleigh.value = 1.2; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .82;
     const el = THREE.MathUtils.degToRad(42), az = THREE.MathUtils.degToRad(215), sunDir = V3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); u.sunPosition.value.copy(sunDir);
     const pm = new THREE.PMREMGenerator(this.renderer), tmp = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(2500); Object.keys(u).forEach(k => { s2.material.uniforms[k].value = u[k].value.clone ? u[k].value.clone() : u[k].value; }); tmp.add(s2);
-    scene.environment = pm.fromScene(tmp, 0, .1, 3000).texture; scene.environmentIntensity = .7;
-    scene.fog = new THREE.FogExp2(0xbcc2b2, .0052);
-    const sun = new THREE.DirectionalLight(0xffd9a0, 2.7); sun.position.copy(sunDir).multiplyScalar(160).add(V3(MAPM / 2, 0, MAPM / 2)); sun.target.position.set(MAPM / 2, 0, MAPM / 2);
+    scene.environment = pm.fromScene(tmp, 0, .1, 3000).texture; scene.environmentIntensity = .8;
+    scene.fog = new THREE.FogExp2(0xb4d2e4, .0030);
+    const sun = new THREE.DirectionalLight(0xffe2b0, 2.9); sun.position.copy(sunDir).multiplyScalar(160).add(V3(MAPM / 2, 0, MAPM / 2)); sun.target.position.set(MAPM / 2, 0, MAPM / 2);
     sun.castShadow = !LOW; sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048); const sc = sun.shadow.camera; sc.left = -85; sc.right = 85; sc.top = 85; sc.bottom = -85; sc.near = 10; sc.far = 420; sun.shadow.bias = -.0006; sun.shadow.normalBias = .5;
-    scene.add(sun, sun.target); this.sunDir = sunDir.clone(); scene.add(new THREE.HemisphereLight(0xf2e6d0, 0x9a8458, 1.6)); this.sun = sun;
+    scene.add(sun, sun.target); this.sunDir = sunDir.clone(); scene.add(new THREE.HemisphereLight(0xdcecff, 0xa8955c, 1.7)); this.sun = sun;
     const fogTex = document.createElement('canvas'); fogTex.width = fogTex.height = N * 8; this.fogCv = fogTex; this.fogA = document.createElement('canvas'); this.fogA.width = this.fogA.height = N * 8;
     this.fogTex = new THREE.CanvasTexture(fogTex); this.fogTex.flipY = false; this.fogTex.colorSpace = THREE.NoColorSpace; this.fogTex.minFilter = this.fogTex.magFilter = THREE.LinearFilter; fogU.tFog.value = this.fogTex;
   }
