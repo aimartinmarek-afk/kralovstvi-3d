@@ -468,8 +468,8 @@ class Game3D extends Core {
     });
     window.addEventListener('pointermove', e => {
       this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.in = true;
-      if (this.rpan) { const r = this.rpan; if (!r.moved && Math.hypot(e.clientX - r.x, e.clientY - r.y) > 6) r.moved = true; if (r.moved) { const dx = e.clientX - r.lx, dy = e.clientY - r.ly; this.panScreen(-dx * this.cam.dist * .0016, dy * this.cam.dist * .0016); document.body.style.cursor = 'grabbing'; } r.lx = e.clientX; r.ly = e.clientY; return; }
-      if (this.mid) { const dx = e.clientX - this.mid.x, dy = e.clientY - this.mid.y; this.mid = { x: e.clientX, y: e.clientY }; if (e.shiftKey) { this.cam.yaw -= dx * .006; } else this.panScreen(-dx * this.cam.dist * .0016, dy * this.cam.dist * .0016); return; }
+      if (this.rpan) { const r = this.rpan; if (!r.moved && Math.hypot(e.clientX - r.x, e.clientY - r.y) > 6) r.moved = true; if (r.moved) { const dx = e.clientX - r.lx, dy = e.clientY - r.ly; this.panScreen(dx * this.cam.dist * .0022, -dy * this.cam.dist * .0022); document.body.style.cursor = 'move'; } r.lx = e.clientX; r.ly = e.clientY; return; }
+      if (this.mid) { const dx = e.clientX - this.mid.x, dy = e.clientY - this.mid.y; this.mid = { x: e.clientX, y: e.clientY }; if (e.shiftKey) { this.cam.yaw -= dx * .006; } else this.panScreen(dx * this.cam.dist * .0022, -dy * this.cam.dist * .0022); return; }
       const s = this.selDrag; if (!s || this.place) return; if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return; s.moved = true;
       Object.assign(box.style, { display: 'block', left: Math.min(s.x, e.clientX) + 'px', top: Math.min(s.y, e.clientY) + 'px', width: Math.abs(e.clientX - s.x) + 'px', height: Math.abs(e.clientY - s.y) + 'px' });
     });
