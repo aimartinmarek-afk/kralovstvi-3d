@@ -42,7 +42,7 @@ class Game3D extends Core {
     this.renderer.domElement.style.filter = 'saturate(1.0) contrast(1.08) sepia(.14)'; el.appendChild(this.renderer.domElement); setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, .5, 4000);
     this.ov = document.createElement('canvas'); this.ov.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3'; document.body.appendChild(this.ov);
-    this.cam = { x: 0, z: 0, yaw: Math.PI * .8, dist: 40, pitch: .92 };
+    this.cam = { x: 0, z: 0, yaw: Math.PI * .25, dist: 40, pitch: .92 };
     this.setupPost();
     window.addEventListener('resize', () => { this.renderer.setSize(innerWidth, innerHeight); if (this.composer) this.composer.setSize(innerWidth, innerHeight); this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); });
   }
@@ -191,6 +191,18 @@ class Game3D extends Core {
     for (const u of this.units) if (u.team === 0) this.reskinUnit(u);
     this.refreshUI();
   }
+  updateTowers(dt) {
+    this._wt = (this._wt || 0) - dt; if (this._wt <= 0) { this._wt = .4; this.updateWalls(); }
+    for (const b of this.buildings) {
+      if (!b.def.tower || !b.done || b.dead || b.team !== 0 || b.puppet) continue; b.cd = (b.cd || 0) - dt; if (b.cd > 0) continue;
+      let best = null, bd = 330; for (const u of this.units) { if (u.dead || u.team === 0) continue; const d = flatDist(b.x, b.y, u.x, u.y); if (d < bd) { bd = d; best = u; } }
+      if (!best) { b.cd = .25; continue; } b.cd = 2.0; this.arrows.push({ x0: b.x, y0: b.y - 110, t: 0, dur: Math.max(.3, bd / 420), target: best, dmg: 13 + this.mods.atk, att: b }); this.snd('arrow', b.x, b.y);
+    }
+  }
+  updateWalls() {
+    const W = this.buildings.filter(b => b.def.wall && !b.dead); const at = (i, j) => W.some(w => Math.abs(w.ci - i) < .1 && Math.abs(w.cj - j) < .1);
+    for (const w of W) { const a = w.group.userData.arms; if (!a) continue; const n = [at(w.ci + 1, w.cj), at(w.ci - 1, w.cj), at(w.ci, w.cj + 1), at(w.ci, w.cj - 1)]; a.forEach((o, k) => o.visible = n[k]); }
+  }
   civFx(dt) {
     const sp = this.sp; if (!sp) return; const bs = this.buildings.filter(b => b.team === 0 && b.kind === 'special' && b.done && !b.dead), n = bs.length, id = this.civId, C = this.civ;
     this.mods.atk = C.atk + ((id === 'kingdom' || id === 'vikings') && n ? 2 : 0);
@@ -289,7 +301,7 @@ class Game3D extends Core {
   }
   prop(name, x, z, s, rot = 0) { const t = this.kn && this.kn[name]; if (!t) return null; const o = t.clone(true), w = V3(x, 0, z); o.position.set(x, heightAt(x / TS, z / TS) - .02, z); o.scale.set(s, name.startsWith('fence') ? s * 1.9 : s, s); o.rotation.y = rot; this.scene.add(o); return o; }
   addProps(b) {
-    if (b.props || !this.kn) return; const P = b.props = [], hw = b.half * TS, cx = b.pos.x, cz = b.pos.z, r = mulberry32(b.ci * 31 + b.cj * 17 + (b.team ? 5 : 0)), add = o => o && P.push(o);
+    if (b.props || !this.kn || b.def.wall || b.def.tower) return; const P = b.props = [], hw = b.half * TS, cx = b.pos.x, cz = b.pos.z, r = mulberry32(b.ci * 31 + b.cj * 17 + (b.team ? 5 : 0)), add = o => o && P.push(o);
     if (b.kind === 'farm') {
       const n = Math.round(hw * 2 / 2.1), st = hw * 2 / n;
       for (let k = 0; k < n; k++) { const t = -hw + st * (k + .5); add(this.prop('fence-wood', cx + t, cz - hw - .15, st, 0)); if (k !== (n >> 1)) add(this.prop('fence-wood', cx + t, cz + hw + .15, st, 0)); add(this.prop('fence-wood', cx - hw - .15, cz + t, st, Math.PI / 2)); add(this.prop('fence-wood', cx + hw + .15, cz + t, st, Math.PI / 2)); }
@@ -324,7 +336,8 @@ class Game3D extends Core {
     b.clip.constant = b.baseY - .6 + clamp(b.progress, 0, 1) * (b.height + 1.4);
   }
   onBuilt(b, initial) { super.onBuilt(b, initial); if (b.def.drop && !this.rebuilding) this.rebuildBlocked(); if (!initial) this.addProps(b); if (!initial && b.team === 0) this.burst(b.pos.clone().add(V3(0, 1, 0)), 0xd8cdb4, 14, 3); }
-  destroyBuilding(b) {
+  destroyBuilding(b) { const wasWall = b.def.wall; this._destroyB(b); if (wasWall) this.updateWalls(); }
+  _destroyB(b) {
     if (b.dead) return; b.dead = true; b.sel = false; if (b.props) { b.props.forEach(o => this.scene.remove(o)); b.props = null; } b.ring.visible = false; this.snd('crumble', b.x, b.y);
     this.buildings.splice(this.buildings.indexOf(b), 1);
     const i = this.obst.indexOf(b.obRect); if (i >= 0) this.obst.splice(i, 1);
@@ -500,6 +513,7 @@ class Game3D extends Core {
       else if (k === 'm') { const on = this.sfx.toggle(); this.flash(on ? 'Zvuk zapnut' : 'Zvuk vypnut'); }
       else if (k === 'p') { this.paused = !this.paused; document.getElementById('pause').style.display = this.paused ? 'flex' : 'none'; }
       else if (k === 'h') this.train(0); else if (k === 'j') this.train(1);
+      else if (k === 't') { if (hasVil()) this.startPlace('tower'); } else if (k === 'g') { if (hasVil()) this.startPlace('wall'); }
       else if (k >= '4' && k <= '8') { if (hasVil()) this.startPlace({ 4: 'sawmill', 5: 'mine', 6: 'range', 7: 'stable', 8: 'special' }[k]); }
       else if (k === '1') { if (hasVil()) this.startPlace('house'); } else if (k === '2') { if (hasVil()) this.startPlace('farm'); } else if (k === '3') { if (hasVil()) this.startPlace('barracks'); }
       else if (k === '.' || k === ',') { const iv = this.units.filter(u => u.team === 0 && !u.dead && u.type === 'villager' && u.state === 'idle' && !u.job); if (!iv.length) this.flash('Žádný nečinný vesničan'); else { this._iv = ((this._iv || 0) + 1) % iv.length; const u = iv[this._iv]; this.deselectAll(); u.sel = true; this.cam.x = u.root.position.x; this.cam.z = u.root.position.z; } }
@@ -578,7 +592,7 @@ class Game3D extends Core {
     if (!this.started) { this.cam.yaw += dt * .05; }
     if (!this.started || this.paused) { this.dt = 0; return; }
     this.moveCam(dt);
-    this.civFx(delta); if (this.mp) this.mpTick(delta);
+    this.civFx(delta); if (this.mp) this.mpTick(delta); this.updateTowers(dt);
     this.updateTraining(dt); if (!this.over && !this.mp) this.updateAI(dt);
     for (const u of this.units.slice()) this.updateUnit(u, dt);
     this.updateArrows(dt); if (this.reap) { this.units = this.units.filter(u => !u.dead); this.reap = false; }

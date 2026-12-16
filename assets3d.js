@@ -399,6 +399,19 @@ function makeBuildingBase(kind, team = 0) {
     chimney(g, -w / 2 + 1.3, .4 + H + 1.0, .5, 2.4); chimney(g, w / 2 - 1.3, .4 + H + 1.0, .5, 2.0);
     for (const x of [-w / 2 - .7, w / 2 + .7]) { g.add(mesh(new THREE.CylinderGeometry(.3, .34, .7, 12), M.planks, x, .3, d / 2 - .4)); }
     g.userData.height = 13; g.userData.smoke = V3(-w / 2 + 1.3, .4 + H + 4.4, .5);
+  } else if (kind === 'wall') {
+    g.add(box(1.1, 3.0, 1.1, M.stoneWall, 0, 1.5, 0, 2)); g.add(box(1.35, .3, 1.35, M.paving, 0, 3.1, 0, 1.4)); for (const [x, z] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) g.add(box(.3, .35, .3, M.paving, x, 3.4, z, 1.2));
+    const arms = []; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = new THREE.Group(); const L = 1.5, ox = dx * (.55 + L / 2 - .05), oz = dz * (.55 + L / 2 - .05); const w = dx ? L : .8, d = dx ? .8 : L; a.add(box(w, 2.5, d, M.stoneWall, ox, 1.25, oz, 2)); a.add(box(dx ? L : 1.0, .22, dx ? 1.0 : L, M.paving, ox, 2.6, oz, 1.4)); for (let k = -1; k <= 1; k += 2) a.add(box(dx ? .3 : .28, .4, dx ? .28 : .3, M.paving, ox + (dx ? k * .5 : 0), 2.9, oz + (dx ? 0 : k * .5), 1.2)); a.visible = false; g.add(a); arms.push(a); }
+    g.userData.arms = arms; g.userData.height = 3.6;
+  } else if (kind === 'tower') {
+    const w = 4.2, H = 8.5; g.add(box(w + 1.0, .7, w + 1.0, M.paving, 0, -.05, 0, 2)); g.add(box(w, H, w, M.stoneWall, 0, .3 + H / 2, 0, 2.2));
+    for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(box(.6, H + .1, .6, M.paving, x * w / 2, .3 + H / 2, z * w / 2, 1.4));
+    for (const s of [1, -1]) { g.add(box(.2, 1.1, .12, M.glass, 0, 3.2, s * (w / 2 + .03), 1)); g.add(box(.2, 1.1, .12, M.glass, 0, 6.0, s * (w / 2 + .03), 1)); const q = box(.12, 1.1, .2, M.glass, s * (w / 2 + .03), 4.6, 0, 1); g.add(q); }
+    g.add(box(1.2, 2.0, .2, M.darkWood, 0, 1.3, w / 2 + .06, 1));
+    const top = .3 + H; g.add(box(w + 1.2, .45, w + 1.2, M.paving, 0, top + .2, 0, 1.4));
+    for (let sd = 0; sd < 4; sd++) for (const k of [-1.7, -.57, .57, 1.7]) { const m = box(.7, .8, .45, M.paving, 0, top + .85, 0, 1.2); m.rotation.y = sd * Math.PI / 2; const mz = (w + 1.2) / 2 - .25; m.position.set(Math.cos(sd * Math.PI / 2) * k + Math.sin(sd * Math.PI / 2) * mz, top + .85, -Math.sin(sd * Math.PI / 2) * k + Math.cos(sd * Math.PI / 2) * mz); g.add(m); }
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(w * .55, 2.2, 4), team ? M.roofB : M.roofR); rf.rotation.y = Math.PI / 4; rf.position.y = top + 1.5; rf.castShadow = true; g.add(rf);
+    flagPole(g, 0, top + 2.4, 0, tc, 3.0); g.userData.height = 13;
   } else if (kind === 'sawmill') {
     const w = 4.8, d = 3.8; g.add(box(w + .4, .25, d + .4, M.planks, 0, -.05, 0, 1.4));
     for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) g.add(box(.26, 2.6, .26, M.darkWood, x, 1.3, z, 1.2));

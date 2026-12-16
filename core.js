@@ -49,7 +49,7 @@ const STATS = {
   knight:   { hp: 120, arm: 2, parm: 3, atk: 12, range: 36, cd: .7, hitAt: .5, aggro: 230 },
   archer:   { hp: 55, arm: 0, parm: 0, atk: 8, range: 200, cd: 1.2, hitAt: .62, aggro: 260, ranged: true }
 };
-const BHP = { tc: 1500, house: 350, barracks: 900, farm: 150, sawmill: 300, mine: 300, range: 700, stable: 750 };
+const BHP = { tc: 1500, house: 350, barracks: 900, farm: 150, sawmill: 300, mine: 300, range: 700, stable: 750, wall: 450, tower: 800 };
 const BDEF = {
   tc:       { name: 'Radnice',  half: 1.5, vol: 140, vision: 8.5, pop: 15, unit: 'villager', time: 8 },
   house:    { name: 'Dům',      half: 1,   vol: 80,  vision: 3.5, pop: 5,  cost: { wood: 30 }, build: 18 },
@@ -58,6 +58,8 @@ const BDEF = {
   mine:     { name: 'Důl',      half: 1,   vol: 70,  vision: 4,   pop: 0,  cost: { wood: 100 }, build: 20, drop: ['gold', 'stone'] },
   range:    { name: 'Střelnice', half: 1.5, vol: 100, vision: 6,  pop: 0,  cost: { wood: 150, stone: 40 }, build: 30, unit: 'archer', time: 9, age: 1 },
   stable:   { name: 'Stáje',    half: 1.5, vol: 105, vision: 6,   pop: 0,  cost: { wood: 150, stone: 60 }, build: 34, unit: 'knight', time: 9, age: 2 },
+  wall:     { name: 'Hradba',   half: .5, vol: 44,  vision: 2,   pop: 0,  cost: { stone: 8 }, build: 5, wall: true },
+  tower:    { name: 'Věž',      half: 1,  vol: 130, vision: 9,   pop: 0,  cost: { wood: 60, stone: 120 }, build: 28, age: 2, tower: true },
   farm:     { name: 'Políčko',  half: 1,   vol: 12,  vision: 3,   pop: 0,  cost: { wood: 60 }, build: 14, node: { kind: 'food', amount: 175 } }
 };
 const ICON = { food: '🍖', wood: '🪵', gold: '🪙', stone: '🪨' };
@@ -581,7 +583,7 @@ export class Core {
     const def = BDEF[pl.kind];
     if (!pl.valid) { this.flash('Sem to postavit nejde'); return; }
     if (!this.afford(def.cost)) { this.flash('Nedostatek surovin'); this.cancelPlace(); return; }
-    this.pay(def.cost); this.snd('place');
+    this.pay(def.cost); this.snd('place'); if (pl.kind === 'wall') keep = true;
     const b = this.addBuilding(pl.kind, pl.ci, pl.cj, false);
     const vil = this.selected().filter(u => u.type === 'villager'); vil.forEach(u => this.startBuild(u, b));
     this.pings.push({ x: b.x, y: b.y, t: 0 });
