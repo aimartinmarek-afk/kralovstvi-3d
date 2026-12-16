@@ -462,19 +462,17 @@ class Game3D extends Core {
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => {
       this.sfx.init(); this.mouse.x = e.clientX; this.mouse.y = e.clientY;
-      if (e.button === 2) { if (this.place) { this.cancelPlace(); return; } this.rpan = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }; return; }
+      if (e.button === 2) { if (this.place) { this.cancelPlace(); return; } const g = this.ground(e.clientX, e.clientY); this._pk = this.pickEntity(e.clientX, e.clientY); if (g) { const p = this.toLogic(g); this.rightCommand(p.x, p.y); } return; }
       if (e.button === 1) { this.mid = { x: e.clientX, y: e.clientY }; return; }
       this.selDrag = { x: e.clientX, y: e.clientY, moved: false };
     });
     window.addEventListener('pointermove', e => {
       this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.in = true;
-      if (this.rpan) { const r = this.rpan; if (!r.moved && Math.hypot(e.clientX - r.x, e.clientY - r.y) > 6) r.moved = true; if (r.moved) { const dx = e.clientX - r.lx, dy = e.clientY - r.ly; this.panScreen(dx * this.cam.dist * .0022, -dy * this.cam.dist * .0022); document.body.style.cursor = 'move'; } r.lx = e.clientX; r.ly = e.clientY; return; }
-      if (this.mid) { const dx = e.clientX - this.mid.x, dy = e.clientY - this.mid.y; this.mid = { x: e.clientX, y: e.clientY }; if (e.shiftKey) { this.cam.yaw -= dx * .006; } else this.panScreen(dx * this.cam.dist * .0022, -dy * this.cam.dist * .0022); return; }
+      if (this.mid) { const dx = e.clientX - this.mid.x, dy = e.clientY - this.mid.y; this.mid = { x: e.clientX, y: e.clientY }; if (e.shiftKey) { this.cam.yaw -= dx * .006; } else this.panScreen(dx * this.cam.dist * .0022, dy * this.cam.dist * .0022); return; }
       const s = this.selDrag; if (!s || this.place) return; if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 6) return; s.moved = true;
       Object.assign(box.style, { display: 'block', left: Math.min(s.x, e.clientX) + 'px', top: Math.min(s.y, e.clientY) + 'px', width: Math.abs(e.clientX - s.x) + 'px', height: Math.abs(e.clientY - s.y) + 'px' });
     });
     window.addEventListener('pointerup', e => {
-      if (e.button === 2 && this.rpan) { const r = this.rpan; this.rpan = null; document.body.style.cursor = ''; if (!r.moved) { const g = this.ground(r.x, r.y); this._pk = this.pickEntity(r.x, r.y); if (g) { const p = this.toLogic(g); this.rightCommand(p.x, p.y); } } return; }
       if (e.button === 1) { this.mid = null; return; } const s = this.selDrag; this.selDrag = null; box.style.display = 'none'; if (!s || e.button !== 0) return;
       if (this.place) { this.tryPlace(e.shiftKey); return; }
       const add = e.shiftKey;
