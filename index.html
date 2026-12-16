@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Království 3D – RTS (Three.js)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0f140d;font-family:"Segoe UI",system-ui,sans-serif;user-select:none}
+  #game{position:fixed;inset:0}
+  #game canvas{width:100vw!important;height:100vh!important;display:block}
+  #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 60%,rgba(8,10,6,.5) 100%)}
+  .panel{background:linear-gradient(#2b2218f2,#1c160ff2);border:1px solid #6b5636;border-radius:6px;box-shadow:0 2px 10px #000a;color:#efe6cf}
+  #resbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);display:flex;gap:4px;padding:5px 8px;font-size:15px;pointer-events:none;white-space:nowrap}
+  #resbar span.r{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-right:1px solid #4a3a26}
+  #resbar span.r:last-child{border-right:0}
+  #resbar b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums;color:#ffe9b0}
+  #hud{position:fixed;left:12px;top:58px;padding:8px 12px;font-size:12px;line-height:1.5;pointer-events:none;max-width:300px}
+  @media (max-width:520px){#hud{display:none}#resbar{font-size:12px}}
+  #hud b{color:#e8c46a;letter-spacing:.04em}
+  #cmd{position:fixed;left:12px;bottom:12px;padding:8px 12px;min-width:250px;max-width:340px;display:none}
+  #cmdTitle{font-weight:600;color:#e8c46a;font-size:15px}
+  #cmdSub{font-size:12px;opacity:.85;margin:2px 0 6px;line-height:1.4}
+  #cmdAct{display:none;gap:8px}
+  .btn{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;background:linear-gradient(#5b452a,#3d2d1b);border:1px solid #8c6e44;border-radius:5px;color:#fff3d6;font-size:12px;font-family:inherit}
+  .btn:hover{filter:brightness(1.2)} .btn.off{opacity:.45}
+  #cmdBuild{display:none;gap:6px;flex-wrap:wrap}
+  #cmdTech{display:none;gap:6px;flex-wrap:wrap;margin-top:6px} .btn.tech{min-width:120px}
+  #menu,#pause{display:none;position:fixed;inset:0;z-index:60;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at center,rgba(20,14,6,.55),rgba(6,4,2,.88));backdrop-filter:blur(3px);color:#fff3d6;font-family:Georgia,serif;text-align:center}
+  #menu h1{font-size:68px;letter-spacing:8px;margin:0;color:#ffd978;text-shadow:0 4px 18px #000} #menu h2{margin:0;font-weight:normal;font-size:20px;color:#d9c49a;letter-spacing:3px}
+  #menu .row{display:flex;gap:10px;margin-top:10px} #menu button{cursor:pointer;padding:12px 26px;font-size:18px;border-radius:6px;border:1px solid #8c6e44;background:linear-gradient(#6b5030,#42301c);color:#fff3d6;font-family:inherit} #menu button:hover{filter:brightness(1.25)}
+  #menu small{max-width:520px;color:#b9a67e;line-height:1.5;margin-top:14px;font-family:'Segoe UI',sans-serif}
+  #end{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,6,3,.72);color:#fff3d6;font-family:Georgia,serif;text-align:center}
+  #end h1{font-size:64px;letter-spacing:6px;margin:0;text-shadow:0 3px 12px #000} #end.win h1{color:#ffd978} #end.lose h1{color:#ff7a6a}
+  #end button{cursor:pointer;margin-top:12px;padding:10px 26px;font-size:18px;border-radius:6px;border:1px solid #8c6e44;background:linear-gradient(#6b5030,#42301c);color:#fff3d6}
+  #resbar span.r.full b{color:#ff8c7a}
+  #cmdBar{display:none;height:6px;background:#1a130c;border:1px solid #4a3a26;border-radius:3px;margin-top:8px;overflow:hidden}
+  #cmdBar div{height:100%;width:0;background:linear-gradient(#8dff9a,#39b653)}
+  #mmwrap{position:fixed;right:12px;bottom:12px;padding:5px}
+  #mm{display:block;cursor:crosshair;border:1px solid #3b2f1e}
+  #selbox{position:fixed;display:none;border:1px solid #8dff9a;background:rgba(80,255,120,.12);pointer-events:none;z-index:4}
+  #flash{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:5px 14px;background:#6b1d1dcc;color:#ffdede;border-radius:5px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#d9c9a0;background:#0f140d;font-size:18px;letter-spacing:.08em;z-index:9}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="vig"></div>
+<div id="selbox"></div>
+<div id="resbar" class="panel"><span class="r">🍖<b id="rFood">0</b></span><span class="r">🪵<b id="rWood">0</b></span><span class="r">🪙<b id="rGold">0</b></span><span class="r">🪨<b id="rStone">0</b></span><span class="r">👥<b id="rPop">0</b></span><span class="r">🏰<b id="rAge" style="min-width:90px;text-align:left;font-size:13px">Temný věk</b></span></div>
+<div id="flash"></div>
+<div id="hud" class="panel"><b>OVLÁDÁNÍ</b><br>levé tl. = výběr (rámeček, Shift) · pravé tl. = pohyb<br><b style="color:#8dff9a">vesničané:</b> pravý klik na strom / bobule / zlato / kámen / políčko = těžba<br><b style="color:#8dff9a">1 / 2 / 3</b> = postavit dům / políčko / kasárna · <b style="color:#8dff9a">H / J</b> = vyškolit (radnice, kasárna: rytíř / lučištník)<br><b style="color:#ffd978">A</b> = Feudální věk (radnice, výzkumy) · <b style="color:#ffd978">P</b> pauza · <b style="color:#ffd978">M</b> zvuk<br><b style="color:#ff9a8a">vojáci:</b> pravý klik na nepřítele = útok · zničte modrou radnici!<br>WASD / okraj = kamera · kolečko zoom · Q/R otáčení · <b style="color:#ffd978">Ctrl+1–9</b> skupiny · <b style="color:#ffd978">.</b> nečinný vesničan · dvojklik = stejné jednotky · mezerník = stop</div>
+<div id="menu"><h1>KRÁLOVSTVÍ</h1><h2>strategie ve 3D světě</h2>
+<style>#menu{overflow-y:auto;justify-content:flex-start!important;padding:18px 0}#menu>*:first-child{margin-top:auto}#menu>*:last-child{margin-bottom:auto}#menu .civs{display:flex;gap:12px;margin:6px 0 16px;flex-wrap:wrap;justify-content:center;max-width:1000px}#menu .civ{width:178px;text-align:left;padding:8px;border:2px solid #6b5736;border-radius:10px;background:rgba(30,22,12,.86);color:#e8d9b4;cursor:pointer;font:inherit;transition:transform .12s,box-shadow .12s}#menu .civ:hover{transform:translateY(-3px)}#menu .civ canvas{width:100%;border-radius:6px;border:1px solid #0006;display:block;margin-bottom:6px}#menu .civ b{display:block;font-size:15px;color:#ffd77a}#menu .civ em{display:block;font-size:12px;color:#c9b58a;margin-bottom:4px}#menu .civ ul{margin:0 0 4px;padding-left:15px;font-size:11.5px;line-height:1.35}#menu .civ i{display:block;font-style:normal;font-size:11px;opacity:.75}#menu .civ.sel{border-color:#ffd77a;box-shadow:0 0 18px rgba(255,200,90,.5);background:rgba(62,44,18,.94)}</style>
+<div class="civs" id="civs"></div>
+<div class="row"><button onclick="__scene.begin('easy')">Lehká</button><button onclick="__scene.begin('normal')">Střední</button><button onclick="__scene.begin('hard')">Těžká</button></div><div id="mp" style="margin:4px 0 10px;text-align:center;font-family:'Segoe UI',sans-serif;color:#d9c49a"><div style="font-size:13px;letter-spacing:2px;margin-bottom:6px">ONLINE 1 NA 1 (bez serveru, kódy si vyměníte sami)</div><div class="row" style="justify-content:center"><button id="mpHost" style="font-size:15px;padding:8px 18px">Vytvořit hru</button><button id="mpJoin" style="font-size:15px;padding:8px 18px">Připojit se ke hře</button></div>
+<div id="mpBox" style="display:none;margin-top:8px;max-width:560px"><div id="mpMsg" style="font-size:14px;margin-bottom:6px"></div><textarea id="mpOut" readonly rows="3" style="width:100%;display:none;background:#1b140c;color:#ffe9a0;border:1px solid #8c6e44;border-radius:6px;padding:6px;font-size:11px"></textarea><div class="row" style="justify-content:center"><button id="mpCopy" style="display:none;font-size:14px;padding:6px 14px">Kopírovat kód</button></div><textarea id="mpIn" rows="3" placeholder="Sem vložte kód od protivníka" style="width:100%;display:none;margin-top:6px;background:#1b140c;color:#ffe9a0;border:1px solid #8c6e44;border-radius:6px;padding:6px;font-size:11px"></textarea><div class="row" style="justify-content:center"><button id="mpGo" style="display:none;font-size:14px;padding:6px 14px"></button><button id="mpStart" style="display:none;font-size:16px;padding:8px 22px">Spustit hru</button></div></div></div>
+<small>Těžte suroviny, stavte a zničte modrou radnici. Pauza <b>P</b> · zvuk <b>M</b> · kamera WASD / okraj / kolečko · Q/R otáčení · <b>Ctrl+1–9</b> skupiny · <b>.</b> nečinný vesničan · dvojklik = vybrat stejné jednotky.</small>
+<script>window.__civ='kingdom'</script></div>
+<div id="pause"><h1 style="font-size:54px;margin:0;letter-spacing:6px">PAUZA</h1><small>Pokračujete klávesou P</small></div>
+<div id="end"><h1></h1><p></p><button onclick="location.reload()">Hrát znovu</button></div>
+<div id="cmd" class="panel"><div id="cmdTitle"></div><div id="cmdSub"></div><div id="cmdAct"><button id="btnTrain" class="btn" title="Vyškolit jednotku (H)"></button><button id="btnTrain2" class="btn" title="Vyškolit jednotku (J)" style="display:none"></button></div><div id="cmdBuild"><button class="btn" data-kind="house"><span>🏠 Dům [1]</span><span>30🪵</span></button><button class="btn" data-kind="farm"><span>🌾 Políčko [2]</span><span>60🪵</span></button><button class="btn" data-kind="barracks"><span>⚔️ Kasárna [3]</span><span>120🪵 60🪨</span></button><button class="btn" data-kind="sawmill"><span>🪚 Pila [4]</span><span>100🪵</span></button><button class="btn" data-kind="mine"><span>⛏️ Důl [5]</span><span>100🪵</span></button><button class="btn" data-kind="range"><span>🏹 Střelnice [6]</span><span>150🪵 40🪨</span></button><button class="btn" data-kind="stable"><span>🐎 Stáje [7]</span><span>150🪵 60🪨 · 🏰</span></button><button class="btn" data-kind="special"><span>⭐ Speciální [8]</span><span></span></button></div><div id="cmdTech"></div><div id="cmdBar"><div></div></div></div>
+<div id="mmwrap" class="panel"><canvas id="mm"></canvas></div>
+<div id="load">Maluji svět…</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
