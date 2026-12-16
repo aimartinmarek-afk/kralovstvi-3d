@@ -21,7 +21,7 @@ function fbm(x, y, s, oct = 4) {
 }
 
 /* ============================== svět / iso ============================== */
-const N = 80;                              // mapa N×N dlaždic 64×32
+const N = 100;                              // mapa N×N dlaždic 64×32
 const PADX = 96, PADT = 110, CLIFF = 30;
 const MAP_W = N * 64 + PADX * 2;
 const MAP_H = PADT + N * 32 + CLIFF + 60;

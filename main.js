@@ -42,7 +42,7 @@ class Game3D extends Core {
     this.renderer.domElement.style.filter = 'saturate(1.0) contrast(1.08) sepia(.14)'; el.appendChild(this.renderer.domElement); setAniso(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, .5, 4000);
     this.ov = document.createElement('canvas'); this.ov.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3'; document.body.appendChild(this.ov);
-    this.cam = { x: 0, z: 0, yaw: Math.PI * .25, dist: 40, pitch: .92 };
+    this.cam = { x: 0, z: 0, yaw: 0, dist: 44, pitch: .92 };
     this.setupPost();
     window.addEventListener('resize', () => { this.renderer.setSize(innerWidth, innerHeight); if (this.composer) this.composer.setSize(innerWidth, innerHeight); this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); });
   }
@@ -107,6 +107,10 @@ class Game3D extends Core {
     };
     const cluster = (kind, ti, tj, count, spread, gap) => { let c = 0; for (let n = 0; n < 300 && c < count; n++) { const i = ti + (rnd() - .5) * spread, j = tj + (rnd() - .5) * spread; if (ok(i, j, gap) && dirtAt(i, j).d > 1.6) { addNode(kind, i, j, { gap }); c++; } } };
     cluster('berry', ci - 3.6, cj + 1.0, 6, 3.4, 1.0); cluster('gold', ci + 5.2, cj - 3.2, 1, 1, 2.2); cluster('stone', ci - 1.2, cj + 6.0, 1, 1, 2.2);
+    /* volná místa pro další hráče (6 základen: 2 na cestě + 4 v rozích) */
+    this.sites = [[N * .3, 13], [N * .7, 13], [N * .3, N - 13], [N * .7, N - 13]];
+    for (const [si, sj] of this.sites) { const sg = sj < N / 2 ? 1 : -1; placed.push([si, sj, 6]); const p0 = iso(si, sj); this.mmDots.push({ x: p0.x, y: p0.y, c: '#ffd24a', r: 3.2 });
+      cluster('berry', si - 4, sj + 3 * sg, 5, 3.2, 1.0); cluster('gold', si + 5, sj - 2 * sg, 1, 1, 2.2); cluster('gold', si + 6.5, sj + 1 * sg, 1, 1, 2.2); cluster('stone', si + 1, sj + 5 * sg, 1, 1, 2.2); cluster('stone', si - 5, sj - 2 * sg, 1, 1, 2.2); }
     for (let n = 0; n < 200 && this.nodes.filter(x => x.kind === 'wood').length < 9; n++) { const i = ci + 1.5 + (rnd() - .5) * 5.5, j = cj - 5.2 + (rnd() - .5) * 3; if (ok(i, j, 1.5) && dirtAt(i, j).d > 2.6) addNode('wood', i, j); }
     { const cnt = () => this.nodes.filter(x => x.kind === 'wood').length, centers = [];
       for (let n = 0; n < 9000 && centers.length < Math.round(8 * A + 4); n++) { const i = 2 + rnd() * (N - 4), j = 2 + rnd() * (N - 4); if (dirtAt(i, j).d < 3.2 || !ok(i, j, 2.4) || centers.some(c => Math.hypot(c[0] - i, c[1] - j) < 6.5)) continue; centers.push([i, j]); }
@@ -290,7 +294,7 @@ class Game3D extends Core {
       box.appendChild(b);
     }
   }
-  begin(diff) { this.applyCiv(window.__civ || 'kingdom'); super.begin(diff); }
+  begin(diff) { this.cam.yaw = 0; this.applyCiv(window.__civ || 'kingdom'); super.begin(diff); }
   startPlace(kind) { const dd = BDEF[kind]; if (dd && dd.age && this.age < dd.age) { this.flash(dd.name + ' vyžaduje Feudální věk'); return; } if (kind === 'farm' && this.civ && this.civ.noFarm) { this.flash('Horda nestaví políčka – jídlo získáte plením'); return; } super.startPlace(kind); }
   /* ---------- Kenney Retro Medieval Kit (CC0): rekvizity kolem budov ---------- */
   async loadProps() {
