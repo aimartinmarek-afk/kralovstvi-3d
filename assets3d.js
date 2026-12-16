@@ -103,22 +103,23 @@ function tint(g, topCol, botCol, y0, y1) {   // vertexové barvy podle výšky
 export const M = {
   leaf: std({ vertexColors: true, roughness: .82, metalness: 0 }, 'leaf'),
   bark: pbr('Ground111', 0x6b5440, { normal: 1.4, key: 'bark' }),
-  rock: pbr('Ground111', 0x9a9890, { normal: 1.6, key: 'rock' }),
-  plaster: pbr('Plaster007', 0xa8967a, { normal: 1.3 }),
-  stoneWall: pbr('Plaster007', 0x7d786d, { normal: 1.6, key: 's' }),
+  rock: pbr('Ground111', 0xa8a092, { normal: 1.6, key: 'rock' }),
+  plaster: pbr('Plaster007', 0xdcc9a0, { normal: 1.3 }),
+  stoneWall: pbr('Plaster007', 0xa39d90, { normal: 1.6, key: 's' }),
   paving: pbr('PavingStones150', 0xa7a39a, { normal: 1 }),
-  planks: pbr('Planks037A', 0x6f5436, { normal: 1.2 }),
+  planks: pbr('Planks037A', 0x94683a, { normal: 1.2 }),
   darkWood: pbr('Planks037A', 0x33241a, { normal: 1.2, key: 'd' }),
-  roofR: pbr('RoofingTiles014A', 0x6b5642, { normal: 1.4 }),
-  thatch: pbr('Planks037A', 0xa08a52, { normal: 1.8, key: 'thatch' }),
-  roofO: pbr('RoofingTiles014A', 0x7e6a4a, { normal: 1.4, key: 'o' }),
-  roofB: pbr('RoofingTiles014A', 0x4b525c, { normal: 1.4, key: 'b' }),
-  roofG: pbr('RoofingTiles014A', 0x55603f, { normal: 1.4, key: 'g' }),
+  roofR: pbr('RoofingTiles014A', 0xc2492c, { normal: 1.4 }),
+  thatch: pbr('Planks037A', 0xe0bd5c, { normal: 1.8, key: 'thatch' }),
+  roofO: pbr('RoofingTiles014A', 0xe0802f, { normal: 1.4, key: 'o' }),
+  roofB: pbr('RoofingTiles014A', 0x3f6ca8, { normal: 1.4, key: 'b' }),
+  roofG: pbr('RoofingTiles014A', 0x4c9444, { normal: 1.4, key: 'g' }),
   soil: pbr('Ground111', 0x6a4a34, { normal: 1.3, key: 'soil' }),
   glass: std({ color: 0x14100c, roughness: .6, metalness: .1 }),
   steel: std({ color: 0x6a6e74, roughness: .62, metalness: .6 }, 'steel'),
   darkSteel: std({ color: 0x6f7780, roughness: .4, metalness: .9 }),
   gold: std({ color: 0xb88a2a, roughness: .45, metalness: .9, emissive: 0x1a1000 }, 'gold'),
+  goldOre: std({ color: 0xe3a52a, roughness: .3, metalness: .9, emissive: 0x3a2400, emissiveIntensity: .35 }, 'goldOre'),
   skin: std({ color: 0xd9a98a, roughness: .7 }), leather: std({ color: 0x4a3322, roughness: .75 }), cloth: std({ color: 0xb59a6a, roughness: .9 }),
   straw: std({ color: 0xd8bd6a, roughness: .95 }), berry: std({ color: 0xc2253d, roughness: .4 }), wheat: std({ color: 0xcdb04a, roughness: .9 }),
   white: std({ color: 0xb4ab94, roughness: .9 }),
@@ -131,10 +132,10 @@ export function treeGeos(kind, seed) {
     const h = 3.4 + r() * 1.2;
     const t = new THREE.CylinderGeometry(.22, .5, h, 9, 4); t.translate(0, h / 2, 0); boxUV(t, 1.6); trunk.push(finish(t, 0xffffff));
     for (let k = 0; k < 2; k++) { const br = new THREE.CylinderGeometry(.07, .15, 1.8, 6); br.rotateZ(k ? .8 : -.9); br.rotateY(k * 2.4 + r()); br.translate(k ? .5 : -.5, h - .5, .1); boxUV(br, 1.6); trunk.push(finish(br, 0xffffff)); }
-    const cols = [0x3f6e2a, 0x4d7c2e, 0x356126, 0x5a8a34];
+    const PAL = [[0x4f9a2e, 0x62ad34, 0x3f8a2a, 0x7bc03c], [0x4f9a2e, 0x62ad34, 0x3f8a2a, 0x7bc03c], [0xd8902e, 0xe0a63a, 0xc8602e, 0xe8b84a], [0x5fb040, 0x86c848, 0x44973a, 0xa0d050]], cols = PAL[seed % 4 === 2 && seed % 3 ? 2 : seed % 4 === 3 ? 3 : 0];
     for (let k = 0; k < 7; k++) {
       const a = r() * 6.28, d = k ? 1 + r() * 1.1 : 0, y = h + 1.1 + (k ? r() * 1.6 - .2 : .8), rad = k ? 1.3 + r() * .6 : 2.0;
-      const g = blob(rad, Math.cos(a) * d, y, Math.sin(a) * d, 1, .82, 1, .28, 1.3); tint(g, cols[(r() * 4) | 0], 0x1f3a16, y - rad, y + rad); leaves.push(finish(g, 0xffffff));
+      const g = blob(rad, Math.cos(a) * d, y, Math.sin(a) * d, 1, .82, 1, .28, 1.3); tint(g, cols[(r() * 4) | 0], 0x2a5a1c, y - rad, y + rad); leaves.push(finish(g, 0xffffff));
     }
   } else {            // smrk
     const h = 2.4 + r() * .8, t = new THREE.CylinderGeometry(.16, .36, h, 8); t.translate(0, h / 2, 0); boxUV(t, 1.6); trunk.push(finish(t, 0xffffff));
@@ -142,7 +143,7 @@ export function treeGeos(kind, seed) {
       const y = h * .5 + k * 1.05, rad = 2.3 - k * .34, ht = 1.8;
       let c = new THREE.ConeGeometry(rad, ht, 12, 3); c.deleteAttribute('uv'); c = mergeVertices(c, 1e-4); c.translate(0, y + ht / 2, 0);
       const p = c.attributes.position; for (let i = 0; i < p.count; i++) { const f = 1 + .22 * n3(p.getX(i) * 2, p.getY(i) * 1.6 + k, p.getZ(i) * 2); p.setXYZ(i, p.getX(i) * f, p.getY(i) + .15 * n3(p.getX(i) * 3, k, p.getZ(i) * 3), p.getZ(i) * f); }
-      c.computeVertexNormals(); tint(c, 0x2f5b34, 0x16301a, y, y + ht); leaves.push(finish(c, 0xffffff));
+      c.computeVertexNormals(); tint(c, 0x2f8a48, 0x1a4a2a, y, y + ht); leaves.push(finish(c, 0xffffff));
     }
   }
   return { trunk: mergeGeometries(trunk), leaves: mergeGeometries(leaves) };
@@ -156,20 +157,21 @@ export function rockGeo(seed, size = 1) {
 export function makeRock(seed, size) { const m = mesh(rockGeo(seed, size), M.rock); m.position.y = size * .25; const g = new THREE.Group(); g.add(m); return g; }
 export function makeOre(kind, seed) {
   const g = new THREE.Group(), r = mulberry32(seed);
-  const base = kind === 'gold' ? M.rock : pbr('Ground111', 0xd0ccc4, { normal: 1.6, key: 'stoneOre' });
+  const base = kind === 'gold' ? pbr('Ground111', 0x8f8676, { normal: 1.6, key: 'goldBase2' }) : pbr('Ground111', 0xe4e0d6, { normal: 1.6, key: 'stoneOre' });
   for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28 + r(), d = k ? 1.1 + r() * .6 : 0, s = k ? .8 + r() * .5 : 1.5; const m = mesh(rockGeo(seed + k * 7, s), base, Math.cos(a) * d, s * .22, Math.sin(a) * d); m.rotation.y = r() * 6; g.add(m); }
-  if (kind === 'gold') for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = .2 + r() * 1.4, s = .13 + r() * .17; const q = mesh(new THREE.IcosahedronGeometry(s, 1), M.gold, Math.cos(a) * d, .35 + r() * .9, Math.sin(a) * d); q.scale.set(1, .8, 1.2); q.rotation.set(r() * 3, r() * 3, 0); g.add(q); }
+  if (kind === 'gold') for (let k = 0; k < 20; k++) { const a = r() * 6.28, d = .2 + r() * 1.4, s = .17 + r() * .22; const q = mesh(new THREE.IcosahedronGeometry(s, 1), M.goldOre, Math.cos(a) * d, .35 + r() * .9, Math.sin(a) * d); q.scale.set(1, .8, 1.2); q.rotation.set(r() * 3, r() * 3, 0); g.add(q); }
+  if (kind !== 'gold') { const crys = std({ color: 0xa8d8ff, roughness: .25, metalness: .2, emissive: 0x2a6aa8, emissiveIntensity: .5 }, 'crys'); for (let k = 0; k < 6; k++) { const a = r() * 6.28, d = .3 + r() * 1.3, h = .3 + r() * .5; const q = mesh(new THREE.ConeGeometry(.12 + r() * .08, h, 5), crys, Math.cos(a) * d, .5 + r() * .5, Math.sin(a) * d); q.rotation.set((r() - .5) * .8, 0, (r() - .5) * .8); g.add(q); } }
   return g;
 }
 export function makeBerry(seed) {
   const r = mulberry32(seed), leaves = [], berries = [];
-  for (let k = 0; k < 4; k++) { const a = r() * 6.28, d = k ? .5 + r() * .4 : 0; const gg = blob(.62 + r() * .2, Math.cos(a) * d, .55, Math.sin(a) * d, 1, .8, 1, .3, 2); tint(gg, 0x4b7d2a, 0x2a4a1a, 0, 1.2); leaves.push(finish(gg, 0xffffff)); }
-  for (let k = 0; k < 26; k++) { const a = r() * 6.28, d = .2 + r() * .85, b = new THREE.IcosahedronGeometry(.07, 1); b.translate(Math.cos(a) * d, .3 + r() * .65, Math.sin(a) * d); berries.push(finish(b, r() < .7 ? 0xc2203a : 0x6a1a5a)); }
+  for (let k = 0; k < 4; k++) { const a = r() * 6.28, d = k ? .5 + r() * .4 : 0; const gg = blob(.62 + r() * .2, Math.cos(a) * d, .55, Math.sin(a) * d, 1, .8, 1, .3, 2); tint(gg, 0x468a28, 0x234a16, 0, 1.2); leaves.push(finish(gg, 0xffffff)); }
+  for (let k = 0; k < 46; k++) { const a = r() * 6.28, d = .2 + r() * .85, b = new THREE.IcosahedronGeometry(.1, 1); b.translate(Math.cos(a) * d, .3 + r() * .65, Math.sin(a) * d); berries.push(finish(b, r() < .7 ? 0xff1f3a : 0x8a2ad0)); }
   const g = new THREE.Group(); g.add(mesh(mergeGeometries(leaves), M.leaf)); const bm = mesh(mergeGeometries(berries), M.leaf); bm.castShadow = false; g.add(bm); return g;
 }
 export function makeBush(seed) {
   const r = mulberry32(seed), l = [];
-  for (let k = 0; k < 3; k++) { const a = r() * 6.28, d = k ? .4 : 0, gg = blob(.5 + r() * .25, Math.cos(a) * d, .35, Math.sin(a) * d, 1, .75, 1, .3, 2); tint(gg, 0x5d8a34, 0x2c4a1a, 0, .9); l.push(finish(gg, 0xffffff)); }
+  for (let k = 0; k < 3; k++) { const a = r() * 6.28, d = k ? .4 : 0, gg = blob(.5 + r() * .25, Math.cos(a) * d, .35, Math.sin(a) * d, 1, .75, 1, .3, 2); tint(gg, 0x5a9a30, 0x2a521a, 0, .9); l.push(finish(gg, 0xffffff)); }
   return mesh(mergeGeometries(l), M.leaf);
 }
 /** Instanced trsy trávy (zkřížené plochy s alfa texturou) */
@@ -297,9 +299,9 @@ function makeHorde(kind, team) {
 
 /** kind: tc | house | barracks | farm ;  hodnoty v metrech, počátek = střed půdorysu na zemi */
 const CS = {
-  vikings: { wall: pbr('Planks037A', 0x5a4632, { normal: 1.2, key: 'vw' }), base: pbr('Ground111', 0x6a665e, { normal: 1.6, key: 'vb' }), roof: pbr('Planks037A', 0x2c2520, { normal: 1.6, key: 'vr' }) },
-  scots: { wall: pbr('Plaster007', 0x8d8b84, { normal: 1.8, key: 'sw' }), base: pbr('Ground111', 0x77756d, { normal: 1.6, key: 'sb' }), roof: pbr('Planks037A', 0x667a45, { normal: 1.9, key: 'sr' }) },
-  byzantines: { wall: pbr('Plaster007', 0xd9c9a6, { normal: 1.1, key: 'bw' }), base: pbr('PavingStones150', 0xcfc4ae, { normal: 1, key: 'bb' }), roof: pbr('RoofingTiles014A', 0xa5502f, { normal: 1.3, key: 'br' }) }
+  vikings: { wall: pbr('Planks037A', 0x7a5636, { normal: 1.2, key: 'vw' }), base: pbr('Ground111', 0x6a665e, { normal: 1.6, key: 'vb' }), roof: pbr('RoofingTiles014A', 0x7a3a28, { normal: 1.4, key: 'vr' }) },
+  scots: { wall: pbr('Plaster007', 0x8d8b84, { normal: 1.8, key: 'sw' }), base: pbr('Ground111', 0x77756d, { normal: 1.6, key: 'sb' }), roof: pbr('Planks037A', 0x7fae4e, { normal: 1.9, key: 'sr' }) },
+  byzantines: { wall: pbr('Plaster007', 0xd9c9a6, { normal: 1.1, key: 'bw' }), base: pbr('PavingStones150', 0xcfc4ae, { normal: 1, key: 'bb' }), roof: pbr('RoofingTiles014A', 0xd45a30, { normal: 1.3, key: 'br' }) }
 };
 const stripeTex = (a, b, c) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = a; x.fillRect(0, 0, 64, 64); x.fillStyle = b; for (let i = 0; i < 64; i += 16) { x.globalAlpha = .7; x.fillRect(i, 0, 6, 64); x.fillRect(0, i, 64, 6); } x.globalAlpha = 1; x.fillStyle = c; x.fillRect(0, 28, 64, 3); x.fillRect(28, 0, 3, 64); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 let _tartan; const tartan = () => _tartan || (_tartan = std({ map: stripeTex('#2d5a3a', '#1c3a6e', '#e8e0c0'), roughness: .9, side: THREE.DoubleSide }, 'tartan'));
@@ -370,7 +372,7 @@ function makeBuildingBase(kind, team = 0) {
     for (const s of [1, -1]) for (const x of [-d / 2, d / 2]) wall.add(box(.2, H, .2, M.darkWood, s * (w / 2 + .02), H / 2, x, 1.2));
     windowAt(wall, -1.5, 1.5, d / 2 + .04, 1); windowAt(wall, 1.6, 1.5, d / 2 + .04, 1); windowAt(wall, 0, 1.5, -d / 2 - .04, -1);
     wall.add(box(1.05, 1.9, .14, M.darkWood, .15, .95, d / 2 + .08, 1)); wall.add(mesh(new THREE.SphereGeometry(.05, 8, 6), M.gold, .55, .95, d / 2 + .17));
-    const roof = roofGable(w, d, 2.2, team ? M.roofB : M.thatch, .75, .3); roof.position.y = .35 + H; g.add(roof); chimney(g, w / 2 - 1.0, .35 + H + .6, -.5, 1.8);
+    const roof = roofGable(w, d, 2.2, team ? M.roofB : M.roofO, .75, .3); roof.position.y = .35 + H; g.add(roof); chimney(g, w / 2 - 1.0, .35 + H + .6, -.5, 1.8);
     g.userData.height = 5.2; g.userData.smoke = V3(w / 2 - 1.0, .35 + H + 2.5, -.5);
   } else if (kind === 'barracks') {
     const w = 8.6, d = 6.4, H = 3.3; g.add(box(w + .6, .9, d + .6, M.paving, 0, -.05, 0, 2)); g.add(box(w, H, d, M.stoneWall, 0, .4 + H / 2, 0, 2.4));

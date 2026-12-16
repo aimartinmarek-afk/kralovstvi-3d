@@ -303,7 +303,9 @@ class Game3D extends Core {
       g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (!o.material.userData.fg) { fogify(o.material, 'kn' + o.material.uuid.slice(0, 4)); o.material.userData.fg = 1; } } }); cache[n] = g.scene; }).catch(() => { })));
     for (const b of this.buildings) this.addProps(b);
   }
-  prop(name, x, z, s, rot = 0) { const t = this.kn && this.kn[name]; if (!t) return null; const o = t.clone(true), w = V3(x, 0, z); o.position.set(x, heightAt(x / TS, z / TS) - .02, z); o.scale.set(s, name.startsWith('fence') ? s * 1.9 : s, s); o.rotation.y = rot; this.scene.add(o); return o; }
+  prop(name, x, z, s, rot = 0) { const t = this.kn && this.kn[name]; if (!t) return null; const o = t.clone(true), w = V3(x, 0, z);
+    { const TINT = name.includes('barrel') ? [0xff9a60, 0x7fb0ff, 0xffd24a, 0x9be07a, 0xff7a7a] : name.includes('crate') ? [0xffc070, 0x8fd0ff, 0xd0a0ff, 0xffe070] : [0xffffff]; this._tn = (this._tn || 0) + 1; const tint = TINT[(this._tn * 7 + ((x * 3 + z) | 0)) % TINT.length]; this.tintCache = this.tintCache || {};
+      o.traverse(q => { if (!q.isMesh) return; const key = q.material.uuid + tint; let m2 = this.tintCache[key]; if (!m2) { m2 = q.material.clone(); m2.onBeforeCompile = q.material.onBeforeCompile; m2.customProgramCacheKey = q.material.customProgramCacheKey; m2.color.multiply(new THREE.Color(tint)); this.tintCache[key] = m2; } q.material = m2; }); } o.position.set(x, heightAt(x / TS, z / TS) - .02, z); o.scale.set(s, name.startsWith('fence') ? s * 1.9 : s, s); o.rotation.y = rot; this.scene.add(o); return o; }
   addProps(b) {
     if (b.props || !this.kn || b.def.wall || b.def.tower) return; const P = b.props = [], hw = b.half * TS, cx = b.pos.x, cz = b.pos.z, r = mulberry32(b.ci * 31 + b.cj * 17 + (b.team ? 5 : 0)), add = o => o && P.push(o);
     if (b.kind === 'farm') {
