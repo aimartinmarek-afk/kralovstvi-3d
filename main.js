@@ -331,17 +331,28 @@ class Game3D extends Core {
     if (!this.rebuilding && this.blocked) this.rebuildBlocked();
     return b;
   }
+  buildSite(b) {
+    if (b.site) return; const hw = b.half * TS, g = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: .9 }), dirt = new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 1 });
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + .4, .25, hw * 2 + .4), dirt); pl.position.y = .12; pl.receiveShadow = true; g.add(pl);
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.25, 2.4, .25), wood); p.position.set(x * hw, 1.3, z * hw); p.castShadow = true; g.add(p); }
+    for (const [x, z, w, d] of [[0, -hw, hw * 2, .15], [0, hw, hw * 2, .15], [-hw, 0, .15, hw * 2], [hw, 0, .15, hw * 2]]) { const r = new THREE.Mesh(new THREE.BoxGeometry(w, .18, d), wood); r.position.set(x, 2.3, z); g.add(r); }
+    for (let k = 0; k < 4; k++) { const pl2 = new THREE.Mesh(new THREE.BoxGeometry(hw * .8, .12, .5), wood); pl2.position.set((k - 1.5) * hw * .4, .3, (k % 2 ? 1 : -1) * hw * .3); pl2.rotation.y = k * .6; g.add(pl2); }
+    g.position.set(b.pos.x, b.baseY, b.pos.z); this.scene.add(g); b.site = g;
+  }
   setBuildProgress(b) {
+    if (b.site && (b.done || b.dead)) { this.scene.remove(b.site); b.site = null; }
+    if (!b.done && !b.dead && b.team !== undefined) this.buildSite(b);
     if (b.done) { if (b.origMats) { b.group.traverse(o => { if (o.isMesh && b.origMats.has(o)) { o.material = b.origMats.get(o); } }); b.origMats = null; b.clip = null; b.group.traverse(o => { if (o.isMesh) o.castShadow = true; }); } return; }
     if (!b.origMats) {
       b.origMats = new Map(); b.clip = new THREE.Plane(V3(0, -1, 0), b.baseY);
       b.group.traverse(o => { if (!o.isMesh) return; b.origMats.set(o, o.material); const m = o.material.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; m.clippingPlanes = [b.clip]; m.clipShadows = true; o.material = m; o.castShadow = false; });
     }
-    b.clip.constant = b.baseY - .6 + clamp(b.progress, 0, 1) * (b.height + 1.4);
+    b.clip.constant = b.baseY - .6 + (.04 + .96 * clamp(b.progress, 0, 1)) * (b.height + 1.4);
   }
   onBuilt(b, initial) { super.onBuilt(b, initial); if (b.def.drop && !this.rebuilding) this.rebuildBlocked(); if (!initial) this.addProps(b); if (!initial && b.team === 0) this.burst(b.pos.clone().add(V3(0, 1, 0)), 0xd8cdb4, 14, 3); }
   destroyBuilding(b) { const wasWall = b.def.wall; this._destroyB(b); if (wasWall) this.updateWalls(); }
   _destroyB(b) {
+    if (b.site) { this.scene.remove(b.site); b.site = null; }
     if (b.dead) return; b.dead = true; b.sel = false; if (b.props) { b.props.forEach(o => this.scene.remove(o)); b.props = null; } b.ring.visible = false; this.snd('crumble', b.x, b.y);
     this.buildings.splice(this.buildings.indexOf(b), 1);
     const i = this.obst.indexOf(b.obRect); if (i >= 0) this.obst.splice(i, 1);
