@@ -1,47 +1,37 @@
-/* P2P síť (WebRTC DataChannel) bez serveru – spojení se domluví výměnou krátkých kódů. */
-const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
-
-async function pack(obj) {
-  const raw = new TextEncoder().encode(JSON.stringify(obj));
-  let bytes = raw;
-  if (typeof CompressionStream !== 'undefined') { const cs = new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))); bytes = new Uint8Array(await cs.arrayBuffer()); }
-  let s = ''; for (const b of bytes) s += String.fromCharCode(b);
-  return (typeof CompressionStream !== 'undefined' ? 'z' : 'r') + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-async function unpack(code) {
-  code = code.trim(); const z = code[0] === 'z', b64 = code.slice(1).replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b64), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-  let raw = bytes;
-  if (z) { const ds = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))); raw = new Uint8Array(await ds.arrayBuffer()); }
-  return JSON.parse(new TextDecoder().decode(raw));
-}
-const gathered = pc => new Promise(res => { if (pc.iceGatheringState === 'complete') return res(); const f = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', f); res(); } }; pc.addEventListener('icegatheringstatechange', f); setTimeout(res, 4000); });
+/* Online hra: PeerJS (WebRTC) – hostitel dostane 4znakový kód, host ho zadá. */
+import Peer from 'peerjs';
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', PREFIX = 'kral3d-';
+const rcode = () => Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
 
 export class Net {
-  constructor() { this.pc = null; this.ch = null; this.open = false; this.role = null; this.handlers = []; this.onstate = () => { }; this.sent = 0; }
+  constructor() { this.peer = null; this.conn = null; this.open = false; this.role = null; this.handlers = []; this.onstate = () => { }; this.sent = 0; }
   on(fn) { this.handlers.push(fn); }
-  _setup(ch) {
-    this.ch = ch; ch.onopen = () => { this.open = true; this.onstate('open'); };
-    ch.onclose = () => { this.open = false; this.onstate('closed'); };
-    ch.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } for (const h of this.handlers) h(m); };
+  _conn(c) {
+    this.conn = c; c.on('open', () => { this.open = true; this.onstate('open'); });
+    c.on('close', () => { this.open = false; this.onstate('closed'); }); c.on('error', () => { this.open = false; this.onstate('closed'); });
+    c.on('data', d => { let m = d; if (typeof d === 'string') { try { m = JSON.parse(d); } catch { return; } } for (const h of this.handlers) h(m); });
   }
-  /* hostitel: vytvoří nabídku (kód pro hosta) */
-  async host() {
-    this.role = 'host'; const pc = this.pc = new RTCPeerConnection(ICE); this._setup(pc.createDataChannel('rts', { ordered: true }));
-    pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) { this.open = false; this.onstate('closed'); } };
-    await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
-    return pack({ t: 'offer', sdp: pc.localDescription.sdp });
+  /* hostitel: vrátí 4znakový kód (Promise) */
+  host() {
+    this.role = 'host';
+    return new Promise((res, rej) => {
+      const tryOne = n => {
+        const code = rcode(), p = new Peer(PREFIX + code);
+        p.on('open', () => { this.peer = p; p.on('connection', c => { if (this.conn && this.open) { c.close(); return; } this._conn(c); }); res(code); });
+        p.on('error', e => { if (e.type === 'unavailable-id' && n < 6) { p.destroy(); tryOne(n + 1); } else rej(new Error(e.type === 'network' || e.type === 'server-error' ? 'Zprostředkovací server není dostupný' : e.type)); });
+      };
+      tryOne(0);
+    });
   }
-  /* host: dokončí spojení odpovědí hosta */
-  async finish(answerCode) { const a = await unpack(answerCode); if (a.t !== 'answer') throw new Error('To není odpověď'); await this.pc.setRemoteDescription({ type: 'answer', sdp: a.sdp }); }
-  /* host (návštěvník): přijme nabídku a vrátí odpověď */
-  async join(offerCode) {
-    const o = await unpack(offerCode); if (o.t !== 'offer') throw new Error('To není nabídka'); this.role = 'guest';
-    const pc = this.pc = new RTCPeerConnection(ICE); pc.ondatachannel = e => this._setup(e.channel);
-    pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) { this.open = false; this.onstate('closed'); } };
-    await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
-    return pack({ t: 'answer', sdp: pc.localDescription.sdp });
+  /* host: připojí se ke kódu */
+  join(code) {
+    this.role = 'guest'; code = String(code).trim().toUpperCase();
+    return new Promise((res, rej) => {
+      const p = new Peer(); this.peer = p; let done = false; const to = setTimeout(() => { if (!done) { done = true; rej(new Error('Připojení vypršelo – zkontrolujte kód')); } }, 15000);
+      p.on('open', () => { const c = p.connect(PREFIX + code, { reliable: true }); this._conn(c); c.on('open', () => { if (!done) { done = true; clearTimeout(to); res(); } }); });
+      p.on('error', e => { if (!done) { done = true; clearTimeout(to); rej(new Error(e.type === 'peer-unavailable' ? 'Hra s tímto kódem neexistuje' : e.type)); } });
+    });
   }
-  send(m) { if (this.open && this.ch.readyState === 'open') { this.ch.send(JSON.stringify(m)); this.sent++; } }
-  close() { try { this.ch && this.ch.close(); this.pc && this.pc.close(); } catch { } this.open = false; }
+  send(m) { if (this.open && this.conn) { this.conn.send(JSON.stringify(m)); this.sent++; } }
+  close() { try { this.conn && this.conn.close(); this.peer && this.peer.destroy(); } catch { } this.open = false; }
 }

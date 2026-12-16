@@ -269,10 +269,10 @@ class Game3D extends Core {
     let mode = null; this.mpUi = () => { if (net.open) show('Spojeno ✔ Protivník: ' + (CIVS[this.remoteCiv] ? CIVS[this.remoteCiv].name : '…') + (net.role === 'host' ? '. Spusťte hru.' : '. Čekejte, až hostitel spustí hru.'), 0, 0, 0, net.role === 'host', 0); };
     net.on(m => g.mpMsg(m));
     net.onstate = st => { if (st === 'open') { g.mp = net; net.send({ t: 'hello', civ: window.__civ || 'kingdom' }); g.mpUi(); } else if (st === 'closed' && g.started && !g.over) { g.flash('Protivník se odpojil'); g.endGame(true); } };
-    $('mpCopy').onclick = () => { $('mpOut').select(); navigator.clipboard && navigator.clipboard.writeText($('mpOut').value); };
-    $('mpHost').onclick = async () => { mode = 'host'; show('Vytvářím spojení…', 0, 0, 0, 0, 0); try { $('mpOut').value = await net.host(); show('1) Pošlete tento kód protivníkovi. 2) Jeho odpověď vložte dolů a stiskněte Připojit.', 1, 1, 'Připojit', 0, 1); } catch (e) { show('Chyba: ' + e.message, 0, 0, 0, 0, 0); } };
-    $('mpJoin').onclick = () => { mode = 'join'; show('Vložte kód od hostitele a stiskněte Vytvořit odpověď.', 0, 1, 'Vytvořit odpověď', 0, 0); };
-    $('mpGo').onclick = async () => { try { if (mode === 'host') { await net.finish($('mpIn').value); show('Čekám na spojení…', 0, 0, 0, 0, 0); } else { $('mpOut').value = await net.join($('mpIn').value); show('Pošlete tuto odpověď hostiteli a počkejte na spojení.', 1, 0, 0, 0, 1); } } catch (e) { show('Chyba: ' + e.message + ' – zkuste znovu.', mode === 'host', 1, mode === 'host' ? 'Připojit' : 'Vytvořit odpověď', 0, mode === 'host'); } };
+    $('mpCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('mpOut').value); };
+    $('mpHost').onclick = async () => { mode = 'host'; show('Vytvářím hru…', 0, 0, 0, 0, 0); try { const code = await net.host(); $('mpOut').value = code; show('Kód hry – pošlete ho kamarádovi. Čekám na připojení…', 1, 0, 0, 0, 1); } catch (e) { show('Chyba: ' + e.message, 0, 0, 0, 0, 0); } };
+    $('mpJoin').onclick = () => { mode = 'join'; show('Zadejte 4znakový kód od hostitele.', 0, 1, 'Připojit', 0, 0); $('mpIn').focus(); };
+    $('mpGo').onclick = async () => { show('Připojuji…', 0, 1, 0, 0, 0); try { await net.join($('mpIn').value); } catch (e) { show('Chyba: ' + e.message, 0, 1, 'Připojit', 0, 0); } };
     $('mpStart').onclick = () => { net.send({ t: 'go' }); g.mpBegin(); };
   }
   reskin(b, civ = this.civId) {
