@@ -229,8 +229,6 @@ class Game3D extends Core {
   mpMsg(m) {
     if (m.t === 'snap') this.mpSnap(m);
     else if (m.t === 'dmg') { const e = (m.k === 'u' ? this.units : this.buildings).find(x => x.team === 0 && x.nid === m.id && !x.dead); if (e) this.hurt(e, m.raw, null, !!m.r); }
-    else if (m.t === 'hello') { this.remoteCiv = m.civ; this.mpUi && this.mpUi(); }
-    else if (m.t === 'go') this.mpBegin();
   }
   mpSnap(m) {
     if (!this.started || this.over) return; const seenU = new Set(), seenB = new Set(); this.pu = this.pu || new Map(); this.pb = this.pb || new Map();
@@ -265,15 +263,56 @@ class Game3D extends Core {
   }
   setupMpUi() {
     const $ = id => document.getElementById(id), g = this, net = new Net(); this.net = net;
-    const show = (msg, out, inn, go, start, copy) => { $('mpBox').style.display = 'block'; $('mpMsg').textContent = msg; $('mpOut').style.display = out ? 'block' : 'none'; $('mpIn').style.display = inn ? 'block' : 'none'; $('mpGo').style.display = go ? '' : 'none'; if (go) $('mpGo').textContent = go; $('mpStart').style.display = start ? '' : 'none'; $('mpCopy').style.display = copy ? '' : 'none'; };
-    let mode = null; this.mpUi = () => { if (net.open) show('Spojeno ✔ Protivník: ' + (CIVS[this.remoteCiv] ? CIVS[this.remoteCiv].name : '…') + (net.role === 'host' ? '. Spusťte hru.' : '. Čekejte, až hostitel spustí hru.'), 0, 0, 0, net.role === 'host', 0); };
-    net.on(m => g.mpMsg(m));
-    net.onstate = st => { if (st === 'open') { g.mp = net; net.send({ t: 'hello', civ: window.__civ || 'kingdom' }); g.mpUi(); } else if (st === 'closed' && g.started && !g.over) { g.flash('Protivník se odpojil'); g.endGame(true); } };
-    $('mpCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('mpOut').value); };
-    $('mpHost').onclick = async () => { mode = 'host'; show('Vytvářím hru…', 0, 0, 0, 0, 0); try { const code = await net.host(); $('mpOut').value = code; show('Kód hry – pošlete ho kamarádovi. Čekám na připojení…', 1, 0, 0, 0, 1); } catch (e) { show('Chyba: ' + e.message, 0, 0, 0, 0, 0); } };
-    $('mpJoin').onclick = () => { mode = 'join'; show('Zadejte 4znakový kód od hostitele.', 0, 1, 'Připojit', 0, 0); $('mpIn').focus(); };
-    $('mpGo').onclick = async () => { show('Připojuji…', 0, 1, 0, 0, 0); try { await net.join($('mpIn').value); } catch (e) { show('Chyba: ' + e.message, 0, 1, 'Připojit', 0, 0); } };
-    $('mpStart').onclick = () => { net.send({ t: 'go' }); g.mpBegin(); };
+    const CAP = { '1v1': [1, 1], '1v2': [1, 2], '2v2': [2, 2], '3v3': [3, 3] };
+    let room = null, myId = null;
+    const msg = t => { $('mpMsg').textContent = t || ''; };
+    const myCiv = () => window.__civ || 'kingdom';
+    const civName = id => (CIVS[id] ? CIVS[id].name : '—');
+    const full = r => { const c = CAP[r.mode]; return r.players.filter(p => p.team === 0).length === c[0] && r.players.filter(p => p.team === 1).length === c[1]; };
+    const render = () => {
+      $('mpMenu').style.display = room ? 'none' : ''; $('room').style.display = room ? 'block' : 'none'; if (!room) return;
+      $('roomCode').textContent = net.code; const host = net.role === 'host', cap = CAP[room.mode];
+      document.querySelectorAll('#roomModes button').forEach(b => { b.className = b.dataset.m === room.mode ? 'on' : ''; b.disabled = !host; });
+      for (const t of [0, 1]) {
+        const box = $('team' + t); box.innerHTML = '';
+        const ps = room.players.filter(p => p.team === t);
+        for (let k = 0; k < cap[t]; k++) { const p = ps[k], d = document.createElement('div'); d.className = 'slot' + (p ? (p.pid === myId ? ' me' : '') : ' empty'); d.innerHTML = p ? `<b>${p.name}${p.host ? ' ★' : ''}</b><span>${civName(p.civ)}</span>` : '<b>volné místo</b><span>klikni pro přesun</span>'; if (!p) d.onclick = () => move(t); box.appendChild(d); }
+      }
+      const ok = full(room), st = $('mpStart'); st.style.display = host ? '' : 'none'; st.disabled = !ok; st.textContent = ok ? 'Spustit hru' : 'Čekám na hráče…';
+      $('roomHint').textContent = host ? (ok ? (room.players.length === 2 ? 'Všichni jsou připraveni.' : 'Lobby je hotové, ale hra pro více než 2 hráče zatím není dokončena – spustí se jen 1v1.') : 'Čekejte, až se místnost zaplní, nebo změňte mód.') : 'Čekejte, až majitel spustí hru.';
+    };
+    const broadcast = () => { net.send({ t: 'room', room }); render(); };
+    const me = () => room.players.find(p => p.pid === myId);
+    const move = t => { if (net.role === 'host') { const p = me(), c = CAP[room.mode]; if (p.team !== t && room.players.filter(x => x.team === t).length < c[t]) { p.team = t; broadcast(); } } else net.send({ t: 'team', team: t }); };
+    const setMode = m => { if (net.role !== 'host') return; const c = CAP[m]; const over = t => room.players.filter(p => p.team === t).length > c[t]; if (over(0) || over(1)) { for (const t of [0, 1]) { const o = 1 - t; for (const p of room.players.filter(x => x.team === t).slice(c[t])) if (room.players.filter(x => x.team === o).length < c[o]) p.team = o; } if (over(0) || over(1)) { g.flash('Hráčů je víc než míst v tomto módu'); return; } } room.mode = m; broadcast(); };
+    document.querySelectorAll('#roomModes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+    const addPlayer = (pid, civ) => { const c = CAP[room.mode]; const t = room.players.filter(p => p.team === 0).length < c[0] ? 0 : room.players.filter(p => p.team === 1).length < c[1] ? 1 : -1; if (t < 0) return false; room.players.push({ pid, name: 'Hráč ' + (room.players.length + 1), civ, team: t, host: pid === myId }); return true; };
+    net.on((m, conn) => {
+      if (net.role === 'host') {
+        if (m.t === 'hello') { if (!addPlayer(conn.peer, m.civ || 'kingdom')) { net.send({ t: 'full' }, conn); setTimeout(() => conn.close(), 300); return; } broadcast(); }
+        else if (m.t === 'pick') { const p = room.players.find(x => x.pid === conn.peer); if (p) { p.civ = m.civ; broadcast(); } }
+        else if (m.t === 'team') { const p = room.players.find(x => x.pid === conn.peer), c = CAP[room.mode]; if (p && room.players.filter(x => x.team === m.team).length < c[m.team]) { p.team = m.team; broadcast(); } }
+      }
+      if (m.t === 'room') { room = m.room; render(); }
+      else if (m.t === 'full') { room = null; render(); msg('Místnost je plná'); }
+      else if (m.t === 'go') { const other = room && room.players.find(p => p.pid !== myId); if (other) g.remoteCiv = other.civ; g.mpBegin(); }
+      else g.mpMsg(m);
+    });
+    net.onstate = (st, c) => {
+      if (st === 'open') { g.mp = net; if (net.role === 'guest') net.send({ t: 'hello', civ: myCiv() }); }
+      else if (st === 'closed') {
+        if (net.role === 'host' && room && !g.started) { room.players = room.players.filter(p => p.pid !== c.peer); broadcast(); }
+        else if (net.role === 'host' && g.started && !g.over) { g.flash('Protivník se odpojil'); g.endGame(true); }
+        else if (net.role === 'guest') { if (g.started && !g.over) { g.flash('Protivník se odpojil'); g.endGame(true); } else { const was = $('mpMsg').textContent; room = null; render(); msg(was === 'Místnost je plná' ? was : 'Spojení s místností bylo ukončeno'); } }
+      }
+    };
+    window.__civ_cb = () => { if (!room) return; if (net.role === 'host') { const p = me(); if (p) { p.civ = myCiv(); broadcast(); } } else net.send({ t: 'pick', civ: myCiv() }); };
+    $('mpHost').onclick = async () => { msg('Vytvářím místnost…'); try { await net.host(); myId = net.id; room = { mode: '1v1', players: [] }; addPlayer(myId, myCiv()); msg(''); render(); } catch (e) { msg('Chyba: ' + e.message); } };
+    $('mpJoin').onclick = () => { $('mpJoinRow').style.display = 'flex'; $('mpIn').focus(); };
+    $('mpGo').onclick = async () => { msg('Připojuji…'); try { await net.join($('mpIn').value); myId = net.id; msg(''); } catch (e) { msg('Chyba: ' + e.message); } };
+    $('mpCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(net.code); };
+    $('mpLeave').onclick = () => { net.close(); location.reload(); };
+    $('mpStart').onclick = () => { if (!full(room)) return; if (room.players.length !== 2) { g.flash('Zatím lze spustit jen 1v1'); return; } const other = room.players.find(p => p.pid !== myId); g.remoteCiv = other.civ; net.send({ t: 'go' }); g.mpBegin(); };
   }
   reskin(b, civ = this.civId) {
     const old = b.group; this.scene.remove(old); const g = makeBuilding(b.kind, b.team, civ); this.groundMesh(g, b.ci, b.cj, 0); this.scene.add(g); b.group = g; b.baseY = g.position.y;
@@ -284,7 +323,7 @@ class Game3D extends Core {
     u.ring = new THREE.Mesh(this.ringGeo, this.ringMat); u.ring.position.y = .08; u.ring.visible = false; u.ring.scale.setScalar(u.type === 'knight' ? 1.1 : 1); u.root.add(u.ring);
   }
   buildMenu() {
-    if (!this.net) this.setupMpUi(); window.__civ_cb = () => { if (this.net && this.net.open) this.net.send({ t: 'hello', civ: window.__civ }); };
+    if (!this.net) this.setupMpUi(); 
     const box = document.getElementById('civs'); if (!box) return; box.innerHTML = '';
     for (const id in CIVS) {
       const C = CIVS[id], b = document.createElement('button'); b.className = 'civ' + (id === (window.__civ || 'kingdom') ? ' sel' : ''); b.dataset.civ = id;
